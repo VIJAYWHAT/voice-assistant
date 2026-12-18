@@ -78,8 +78,8 @@ fun Dashboard(
                                     TextButton({ control(Control.ADMIN) }) { Text("Security settings") }
                                 }
                                 Section("Call diagnostics") {
-                                    Reading("Native call control", "Not tested")
-                                    Note("Requires a complete dialer. Use your existing Phone app for all calls.")
+                                    Reading("Native call control", Capability.UNSUPPORTED.label)
+                                    Note("Blocked in this build: it requires a complete dialer (Module 05). Use your existing Phone app for all calls.")
                                     Reading("Third-party calls", "Not tested")
                                 }
                             }
@@ -126,7 +126,7 @@ private fun AudioPanel(data: Snapshot, mic: MicStatus, control: (Control) -> Uni
             OutlinedButton({ control(Control.HEADSET) }, Modifier.fillMaxWidth(),
                 enabled = ready && data.bluetooth) { Text("Test Bluetooth mic") }
             Note(if (!ready) "Enable microphone and notifications below to start."
-                else "Tests continue with the screen off. Stop here or in the notification.")
+                else "Stop here or in the notification. Screen-off and locked capture are not yet verified on a device; check the signal flags afterward.")
         }
     }
     Section("Test access") {

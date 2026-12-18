@@ -39,4 +39,16 @@ Record each step separately. Leave unobserved cases **Pending device testing**. 
 19. **Restore defaults.** Settings → Apps → Default apps → Phone app and Digital assistant app. Re-select the original choices if changed manually. FRIDAY 0.1.0 should never appear as a replacement. Check the system phone UI with an ordinary call if needed.
 20. **Report.** Record app version, model, API, test number, locked/screen state, route type, access granted or denied, expected result, observed outcome, duration and reproducible steps. Exclude serials, phone numbers, names, notification text, recordings, transcripts, screenshots of private UI and bulk logcat. Stop capture and revoke unused special access.
 
+## Regression checks after the Module 01 review
+
+These cover the start and stop paths changed in the review. Each is **Pending device testing**.
+
+21. **Blocked channel.** With notifications allowed, open Android's notification settings for FRIDAY and turn off the Microphone test channel, or all FRIDAY notifications. Refresh. Allow notifications should open FRIDAY's notification settings, not a dialog. Start buttons stay disabled. FRIDAY must not crash.
+22. **Rapid start.** Double-tap Start phone mic test. Expect one notification and one running test, with no crash.
+23. **Rapid stop and restart.** Stop a test, then start a new one within a second or two. The new test must keep running, and the dashboard must match the notification.
+24. **Stale state.** After each Stop, including Stop from the notification and failures such as putting the earbuds away, the dashboard must show Stopped and the Start buttons again, without a relaunch.
+25. **Wording.** Device → Call diagnostics shows Native call control: Unsupported. The Audio note does not claim screen-off continuity.
+
+The extended instrumentation test also checks item 25. Run it with the commands under Automated checks.
+
 A failure report should specify whether the issue reproduces after a clean start. Label missing hardware or unverified effects separately from reproducible failures. Repeat the smoke suite on API 35 and 36 before release.

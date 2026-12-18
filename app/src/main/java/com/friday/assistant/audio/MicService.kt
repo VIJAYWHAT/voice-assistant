@@ -1,5 +1,7 @@
 package com.friday.assistant.audio
 
+import android.Manifest.permission.BLUETOOTH_CONNECT
+import android.Manifest.permission.RECORD_AUDIO
 import android.app.*
 import android.content.Context
 import android.content.Intent
@@ -8,6 +10,7 @@ import com.friday.assistant.MainActivity
 import com.friday.assistant.R
 import com.friday.assistant.domain.Capability
 import com.friday.assistant.platform.MIC_CHANNEL
+import com.friday.assistant.platform.granted
 import com.friday.assistant.platform.notificationsReady
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
@@ -21,6 +24,13 @@ class MicService : Service() {
 
         fun start(context: Context, bluetooth: Boolean) {
             if (status.value.running) return
+            // Recheck live access: the dashboard snapshot may be stale, and a service started
+            // with startForegroundService must reach startForeground or Android crashes the app.
+            if (!context.granted(RECORD_AUDIO) || !context.notificationsReady() ||
+                (bluetooth && !context.granted(BLUETOOTH_CONNECT))) {
+                fail("Access missing • refresh and allow microphone and notifications")
+                return
+            }
             try {
                 context.startForegroundService(Intent(context, MicService::class.java)
                     .putExtra(BLUETOOTH, bluetooth))
@@ -61,13 +71,18 @@ class MicService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (job != null) return START_NOT_STICKY
-        status.value = MicStatus()
+        // Every startForegroundService call must be answered by startForeground before the
+        // service stops, including a duplicate start, or Android crashes the app.
         try {
-            check(notificationsReady())
             startForeground(41, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         } catch (_: RuntimeException) {
             fail("Foreground start denied • check access and start while visible")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (job != null) return START_NOT_STICKY
+        if (!notificationsReady()) {
+            fail("Notifications blocked • allow them so Stop stays visible")
             stopSelf()
             return START_NOT_STICKY
         }
@@ -76,7 +91,9 @@ class MicService : Service() {
         job = scope.launch {
             try {
                 withContext(Dispatchers.IO) {
-                    capture(wireless) { if (isActive) status.value = it }
+                    // Publish on the main thread so a late sample cannot overwrite the
+                    // stopped state written by onDestroy. Cancelled launches never run.
+                    capture(wireless) { update -> scope.launch { status.value = update } }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -85,7 +102,8 @@ class MicService : Service() {
             } catch (_: Exception) {
                 fail("Capture unavailable • check microphone and audio route")
             } finally {
-                stopSelf()
+                // Skip when onDestroy cancelled the scope, so a stale stop cannot hit a restart.
+                if (isActive) stopSelf()
             }
         }
         return START_NOT_STICKY

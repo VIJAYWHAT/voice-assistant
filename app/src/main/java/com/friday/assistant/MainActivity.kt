@@ -13,6 +13,7 @@ import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.friday.assistant.audio.MicService
+import com.friday.assistant.platform.granted
 
 class MainActivity : ComponentActivity() {
     private val model by viewModels<DashboardModel>()
@@ -38,7 +39,12 @@ class MainActivity : ComponentActivity() {
                 when (control) {
                     Control.MIC -> request.launch(RECORD_AUDIO)
                     Control.BT -> request.launch(BLUETOOTH_CONNECT)
-                    Control.NOTIFY -> request.launch(POST_NOTIFICATIONS)
+                    // A granted permission with blocked notifications or channel cannot be fixed
+                    // by the runtime dialog, which would return immediately. Open app notifications.
+                    Control.NOTIFY -> if (granted(POST_NOTIFICATIONS)) {
+                        open(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+                    } else request.launch(POST_NOTIFICATIONS)
                     Control.PHONE, Control.HEADSET -> MicService.start(this, control == Control.HEADSET)
                     Control.STOP -> stopService(Intent(this, MicService::class.java))
                     Control.APP -> open(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,

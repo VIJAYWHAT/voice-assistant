@@ -45,6 +45,10 @@ class DashboardTest {
         compose.onNodeWithText("Device").performClick()
         compose.onNodeWithText("${Build.VERSION.RELEASE} · API ${Build.VERSION.SDK_INT}").assertIsDisplayed()
         compose.onNodeWithText("Default dialer").assertExists()
+        compose.onNodeWithText("Native call control").assertExists()
+        // Native call control must report Unsupported, never Passed or Available, in Module 01.
+        compose.onAllNodesWithText("Unsupported").onFirst().assertExists()
+        compose.onAllNodesWithText("Passed").assertCountEquals(0)
         compose.onNodeWithText("Media").performClick()
         compose.onNodeWithText("Notification listener").assertIsDisplayed()
         compose.onNodeWithText("Sessions").assertExists()

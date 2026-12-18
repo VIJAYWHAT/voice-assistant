@@ -36,6 +36,51 @@ adb -d shell am start -W -n com.friday.assistant/.MainActivity
 | Privacy | No INTERNET in either merged app manifest or packaged APK. Both merged manifests disable backup. Reviewed source, runtime dependency groups, permission set, non-exported services, audio buffer disposal and Git exclusions. No analytics, sensitive logging, hidden API, root, credentials or raw recording storage found. No runtime permission or role was granted by ADB. |
 | Artifact | [Debug APK](../app/build/outputs/apk/debug/app-debug.apk), 33,233,705 bytes. apksigner verified v2. SHA-256 989F6911035AFCD7E6D524905E75B5CE3EAA4617D6324D90006261D654FF5DDE. Rebuilding can change the digest. |
 
+## Module 01 review · 18 December 2026
+
+A security and architecture review of the committed Module 01 code (commit 7464124) against the requirements. No Module 02 work. Evidence levels are kept apart below.
+
+**Code verified** (source reading only):
+
+| Finding | Severity | Status |
+|---|---|---|
+| MicService called stopSelf before startForeground when notifications were blocked. After startForegroundService, Android crashes an app whose service stops before calling startForeground. | High: crash | Fixed. Live access is rechecked in MicService.start. startForeground runs before the notification check, and again for a duplicate start. |
+| A capture update written from the IO thread could land after onDestroy, leaving `running = true`. The UI would then show Stop and hide the Start buttons until the process restarts. | Medium: stuck UI | Fixed. Updates are posted to the service's main scope, which onDestroy cancels. |
+| The capture job's finally block called stopSelf even after cancellation by onDestroy | Low | Fixed. Only called when not cancelled. |
+| Allow notifications re-requested an already-granted permission when only the app or channel was blocked, so it did nothing | Medium: denial handling | Fixed. It now opens the app's notification settings. |
+| The UI said "Tests continue with the screen off" with no device evidence | Accuracy | Fixed. The UI now says this is unverified. |
+| Native call control read "Not tested" although it is blocked by design | Accuracy | Fixed. It now reads Unsupported, with a Module 05 note. |
+| A startForeground SecurityException (for example, the while-in-use state lost between tap and start) can still end in Android's startForeground crash | Residual | Platform behavior. The window is narrowed by the prechecks. Record it if it is ever observed. |
+| Media dispatch and session reads make binder calls on the main thread | Low | Not changed. No observed ANR. Revisit in Module 07. |
+
+Reviewed with no defect found: the policy gate (fails closed on unknown lock, permission, capability or condition), AudioRecord release and communication-device clearing in nested finally blocks, the Bluetooth fallback logic, the non-exported services, backup and extraction rules, and the absence of hidden APIs, root, logging and persistence.
+
+**Build verified** (host, `--offline`, cached dependencies):
+
+```powershell
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest :app:processReleaseMainManifest --offline --continue
+```
+
+| Check | Result |
+|---|---|
+| Gradle | BUILD SUCCESSFUL. 88 tasks. Baseline before the fixes also succeeded. |
+| Unit tests | 14 run, 0 failures, 0 errors, 0 skipped |
+| Lint (debug) | 0 issues |
+| Merged manifests (debug, release, androidTest) and aapt2 on the APK | No INTERNET. Permissions: RECORD_AUDIO, BLUETOOTH_CONNECT, MODIFY_AUDIO_SETTINGS, POST_NOTIFICATIONS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE and AndroidX's app-scoped DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION. allowBackup false. Exported: MainActivity (launcher) and ProfileInstallReceiver (guarded by DUMP). |
+| Debug APK | app/build/outputs/apk/debug/app-debug.apk, 33,348,157 bytes. apksigner verifies v2. SHA-256 bd8cba5c440d42494139595301d5a93e03128e0674aebc88d0f9c1965e0031b6. minSdk 35, targetSdk 37. |
+
+**Device verified** (with the user's approval, Motorola edge 60 pro, Android 17, API 37, over USB ADB):
+
+| Check | Result |
+|---|---|
+| Install of the rebuilt debug APK and test APK | Success for both, using `adb -d install -r`, without uninstalling first, so existing grants were kept |
+| Instrumentation (`am instrument -w com.friday.assistant.test/androidx.test.runner.AndroidJUnitRunner`) | OK, 3 tests in 2.982 s. Includes the new Native call control: Unsupported assertion. Microphone, notification and Bluetooth permissions were already granted by the user on the primary user, so the enabled-button path was the one exercised. No grants were changed by ADB. |
+| Launch (`am start -W`) | Status ok, WARM launch, TotalTime 479 ms. One observation, not a benchmark. |
+| Crash buffer | No FRIDAY entries |
+| Cleanup | Removed only the test package. The debug app remains installed. |
+
+Not device verified: the fixed start and stop paths when used by hand (TEST_PLAN steps 4, 5, 9, 12, 18 and 21–25), any actual capture, Bluetooth, screen-off, calls, media and offline checks.
+
 ## Remaining work
 
 - **Pending device testing** — [manual checklist](TEST_PLAN.md) for consented microphone use, Bluetooth input and fallback, music coexistence, screen-off and lock, notifications, interruptions, revocation, Spotify transport and offline operation. API 35 and 36 coverage remains open. No grant or actual capture was needed for the automated tests.
