@@ -14,6 +14,10 @@ adb -d install -r -t app\build\outputs\apk\androidTest\debug\app-debug-androidTe
 adb -d shell am instrument -w com.friday.assistant.test/androidx.test.runner.AndroidJUnitRunner
 ```
 
+Do not use `gradlew connectedDebugAndroidTest` on the main device. It uninstalls the app after the run, which erases its preferences and grants.
+
+Fake-engine tests (LabPresentationTest, the three fake LabPipelineTest cases, DashboardTest) check state and UI only. Real inference is limited to OfflineInferenceTest and realModelProcessesBoundedSegmentAndClearsIt, both on synthetic fixtures. Neither group opens the microphone or proves human-speech accuracy.
+
 Local tests check the matrix, unknown states and capability handling. Instrumentation checks startup, idle status, device API and media navigation without granting permissions. Do not run during a live mic test. For an installed app, an alternative is to install the test APK and run the runner manually as described in [progress](PROGRESS.md).
 
 ## Module 01 regression checklist in the new navigation
@@ -81,7 +85,7 @@ A failure report should specify whether the issue reproduces after a clean start
 20. Disconnect during a recording with fallback enabled. Reconnect and repeat with fallback disabled.
 21. Confirm a real route change or a visible interruption. Ensure no phone-only result is marked as headset input.
 22. Repeat ten sessions. Check responsiveness, temperature, duration, memory and release of the mic indicator. A second diagnostic capture must not compete.
-23. Cancel during listening and processing. Confirm no stale transcript returns. Navigate between tabs while recording, then leave the activity and verify cancellation.
+23. Cancel during listening and processing. Confirm no stale transcript or error replaces Cancelled, and that Clear Text during processing returns to Idle. Tap Start immediately after a cancel and expect either a new session or the message that the previous session is still stopping. Navigate between tabs while recording, then leave the activity and verify cancellation.
 24. Revoke microphone access while active. Check safe termination and permission status after reopening. Repeat for Bluetooth and for a blocked diagnostic notification channel.
 25. Enable airplane mode, disable Wi-Fi and repeat phone recognition. Restore radios afterward.
 26. Type or paste “Open WhatsApp”. Tap Analyze Text. Expect OPEN_APP and WhatsApp.

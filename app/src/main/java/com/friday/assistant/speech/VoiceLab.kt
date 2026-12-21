@@ -47,7 +47,11 @@ internal class VoiceLab(
     }
 
     fun start(settings: Preferences, checkOnly: Boolean = false) {
-        if (worker?.isCompleted == false) return
+        if (worker?.isCompleted == false) {
+            // A cancelled decode can take a moment to unwind. Say so instead of ignoring the tap.
+            if (!state.value.busy) status.update { it.copy(error = "Previous session is still stopping. Try again shortly.") }
+            return
+        }
         if (model.value != Model.READY) {
             status.value = LabState(Phase.ERROR, error = model.value.label)
             return
@@ -91,16 +95,18 @@ internal class VoiceLab(
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (e: Interrupted) {
-                fail(e.reason, Phase.INTERRUPTED)
-            } catch (e: RecognitionFailure) {
-                fail(e.detail)
-            } catch (_: OutOfMemoryError) {
-                fail("Insufficient memory. Close other applications before retrying.")
-            } catch (_: LinkageError) {
-                fail("Native library unavailable. Install the ARM64 build.")
-            } catch (_: Exception) {
-                fail("Audio or recognition interrupted. Check permissions and try again.")
+            } catch (problem: Throwable) {
+                // An aborted decoder or a recorder stopped by Cancel can still fail with an ordinary
+                // exception. Cancel and Clear own the state then. Never replace it with a late error.
+                ensureActive()
+                when (problem) {
+                    is Interrupted -> fail(problem.reason, Phase.INTERRUPTED)
+                    is RecognitionFailure -> fail(problem.detail)
+                    is OutOfMemoryError -> fail("Insufficient memory. Close other applications before retrying.")
+                    is LinkageError -> fail("Native library unavailable. Install the ARM64 build.")
+                    is Exception -> fail("Audio or recognition interrupted. Check permissions and try again.")
+                    else -> throw problem
+                }
             } finally {
                 decoder = null
                 segment?.clear()

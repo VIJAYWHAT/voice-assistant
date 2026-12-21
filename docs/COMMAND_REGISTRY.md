@@ -2,7 +2,7 @@
 
 ## Module 02 preview
 
-Typed and decoded text enter domain/CommandPreview.kt. It matches complete phrases after NFC, case, punctuation and whitespace normalization and removal of one optional Hey Friday or Hi Friday prefix. Original text is unchanged. Tamil-script and Romanized aliases are independent. Unknown, negated and conflicting phrases return UNKNOWN. A small application allowlist bounds OPEN_APP extraction. No package lookup or execution occurs.
+Typed and decoded text enter domain/CommandPreview.kt. It matches complete phrases after NFC, removal of invisible zero-width characters, case, punctuation and whitespace normalization and removal of one optional Hey Friday or Hi Friday prefix. Original text is unchanged. Tamil-script and Romanized aliases are independent. Unknown, negated and conflicting phrases return UNKNOWN. A small application allowlist bounds OPEN_APP extraction. No package lookup or execution occurs.
 
 | Preview family | Examples |
 |---|---|

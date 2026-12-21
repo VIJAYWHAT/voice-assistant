@@ -35,3 +35,7 @@ The final 11-test run repeated the same classifications across ten decodes. Mode
 ## Manual result template
 
 Record only a public prompt ID, language mode, route type, environment, match / mismatch, script, preview enum, initialization and inference time, stop behavior and any sanitized error. Keep actual personal transcripts and audio out of reports. Use [the manual protocol](TEST_PLAN.md).
+
+## Review rerun · 21 December 2026
+
+Rerun of the unchanged decoder after the Module 02 review fixes, same device and fixtures, 13-test suite OK. Classification was identical: 1 of 9 distinct prompts (Next song) matched. Forced Tamil runs again produced Tamil script. Auto labeled the mixed fixtures en and ja. Load took 65–80 ms, decode 1.371–3.095 s, process CPU 3.975–8.434 s. PSS was about 117–152 MiB before each open and 211–234 MiB after decode, with thermal status 1 throughout. These are synthetic-voice observations. Human speech, real microphones and Bluetooth remain **Pending device testing**. The two new cancellation tests use a fake engine and fake audio and say nothing about accuracy.

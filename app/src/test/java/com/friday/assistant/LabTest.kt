@@ -152,6 +152,17 @@ class LabTest {
         "play music, pause music", "lock phone and open camera")
     @Test fun unknownIsSafe() = expect(UNKNOWN, "", "unlock my phone", "can you read messages", "unpause music")
 
+    @Test fun invisibleJoinersDoNotHideAliases() {
+        expect(NEXT_TRACK, "அடுத்த\u200C பாடல்", "\uFEFFnext song")
+        expect(PLAY_MUSIC, "play\u200B music")
+    }
+
+    @Test fun broadOrEmbeddedPhrasesFailClosed() = expect(UNKNOWN,
+        "please answer the call now", "i said pause", "answer the call after lunch",
+        "open whatsapp please", "open whatsapp's settings", "open maps and call mom",
+        "lock my phone later", "turn up the volume to 100", "hey friday hey friday play music",
+        "play music on full volume", "pick up the kids", "previous song podu podu")
+
     @Test fun parserReturnsDataOnly() {
         assertEquals(Preview("play music", PLAY_MUSIC), CommandPreview.analyze("play music"))
         assertFalse(Preview::class.java.declaredFields.any { it.type == Action::class.java })

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-21 · Module 02 review
+
+- Fixed a stale-state race: cancelling or clearing Voice Lab during processing or capture could be overwritten by a late decoder or recorder error. Cancelled results are now discarded as documented.
+- Start Listening now explains when a cancelled session is still stopping instead of ignoring the tap.
+- Command normalization strips invisible zero-width characters so Tamil aliases are not missed. Unsafe phrases still fail closed.
+- Added two cancellation instrumentation tests (fake engine) and two parser tests. 33 JVM and 13 device tests passed on Motorola Edge 60 Pro. No new permissions or dependencies.
+- The test plan now warns that connectedDebugAndroidTest uninstalls the app.
+
 ## 0.2.0 · 2026-12-18 · Module 02
 
 - Added Home, Voice Lab, Permissions, Diagnostics and Settings. Retained the manual foreground, call capability and media tests. Centralized grants and saved local preferences.

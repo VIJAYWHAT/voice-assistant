@@ -41,7 +41,9 @@ object CommandPreview {
         "Microsoft Teams", "YouTube", "Camera", "Chrome", "Google Maps", "Maps").associateBy { it.lowercase(Locale.ROOT) }
 
     fun analyze(original: String): Preview {
+        // Invisible joiners can appear in Tamil text. They carry no command meaning here.
         val normalized = Normalizer.normalize(original, Normalizer.Form.NFC)
+            .replace(Regex("[\\u200B-\\u200D\\u2060\\uFEFF]"), "")
             .lowercase(Locale.ROOT).replace(Regex("[.,!?।:;，。]+"), " ")
             .replace(Regex("[\\s\\p{Z}]+"), " ").trim()
             .replaceFirst(Regex("^(hey|hi) friday( |$)"), "")

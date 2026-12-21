@@ -1,3 +1,34 @@
+# Module 02 review · 21 December 2026
+
+Security, architecture and quality review of the Module 02 code at 0f55333 against section 11 of the requirements. No Module 03 work. Untracked VoiceTyper/ was left untouched. Evidence levels are separated below.
+
+**Code verified** (source reading):
+
+| Finding | Severity | Status |
+|---|---|---|
+| VoiceLab: Cancel, Stop listening or Clear during processing aborts the native decoder, which then returns null. The resulting RecognitionFailure (or an Interrupted from a recorder stopped during capture) was caught after the cancel and overwrote CANCELLED or IDLE with an error. Contradicted "discard cancelled results" and left a stale error after Clear. | Medium: stale UI state | Fixed. A cancelled worker now rethrows before writing any failure. Two device tests added. |
+| Start Listening after a cancel was silently ignored while the cancelled decode was still unwinding | Low: unresponsive control | Fixed. The lab now says the previous session is still stopping. |
+| Zero-width joiners (common in Tamil text) defeated exact alias matching | Low: false negative, fail-safe | Fixed. U+200B–U+200D, U+2060 and U+FEFF are removed during normalization. JVM test added. |
+| connectedDebugAndroidTest uninstalls the app after the run and so would erase its data | Process | Documented in the test plan. Use adb install -r plus am instrument, as this review did. |
+| Bare one-word aliases (answer, pause, resume, pick up) are short enough for Whisper to hallucinate from noise | Low: preview only | Not changed. Module 05 must require more evidence before any of them executes. |
+| Native library imports fopen from upstream whisper.cpp file loaders | Info | Not reachable. The bridge loads only the APK asset buffer. No socket, DNS or logging imports. |
+
+Reviewed with no defect found: Module 01 FGS start contract, main-thread status publishing and cancelled-stop guard (unchanged). Shared non-waiting MicOwner prevents competing sessions. Recorder stop, release and communication-device clearing run in nested finally blocks. Bluetooth route is reported from the active recorder, never inferred from a connected profile. Voice Lab cancels on activity stop and rechecks grants on resume. Segment and native PCM copies are wiped. Native abort is atomic and close is synchronized with abort. Whisper is forced CPU-only, no translation, no logging. Partial results are not produced and the UI labels only Final text. No confidence is shown. Detected language is shown only for Auto and comes from whisper_full_lang_id. Preview results reach no executor. Only the manual Diagnostics media buttons call transport controls, through Policy.authorize. Settings saves are blocked when locked and contain only the allowlist. No transcript or audio persistence, logging, hidden API, root, role change or automatic grant. Future settings are labeled and inert.
+
+**Build verified** (host, --offline): `.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleDebugAndroidTest :app:processReleaseMainManifest :app:processDebugMainManifest --offline --continue` was successful. Baseline before changes was 31/31 tests. After the changes 33 JVM tests passed (19 lab, 14 policy), 0 failures. Lint reported 0 errors and 1 intentional ChromeOS x86-64 ABI warning.
+
+**Privacy verified** (build outputs): debug, release and packaged merged manifests and aapt2 on the APK show no INTERNET. Permissions are unchanged: RECORD_AUDIO, BLUETOOTH_CONNECT, MODIFY_AUDIO_SETTINGS, POST_NOTIFICATIONS, FOREGROUND_SERVICE, FOREGROUND_SERVICE_MICROPHONE and AndroidX's app-scoped receiver permission. The runtime classpath contains only AndroidX, Kotlin and coroutines, with no analytics, crash, HTTP or Play services. The APK contains arm64-v8a libfriday.so, the verified model and two MIT notices. No PCM fixtures are in the main APK.
+
+**Device verified** (Motorola edge 60 pro, API 37, arm64-v8a, unlocked, stationary). Installed with adb -d install -r without uninstalling, and existing user grants remained. AndroidJUnitRunner returned OK (13 tests) in 34.3 s. The fake-engine state tests were 2 presentation tests, 3 fake pipeline tests (two of them new) and 6 dashboard tests. The real-inference tests were the synthetic Next song pipeline and ten real whisper.cpp decodes of synthetic eSpeak fixtures. Classification was unchanged at 1/9 distinct prompts. See [results](VOICE_LAB_TEST_RESULTS.md). No microphone was opened, no permission or role changed and no call was made. Only the test package was removed afterward. Crash buffer showed no FRIDAY entries. The new tests were not run against the unfixed code, so their pre-fix failure is reasoned, not observed.
+
+**Artifact** — [debug APK](../app/build/outputs/apk/debug/app-debug.apk), 67,602,985 bytes, v2 debug signature verified, 16 KiB zipalign check passed. SHA-256 f03bc79c40d2a8f9baa445d5e13a87190ab4caa1b99c9907a3e305bdf16e4b94.
+
+**Still pending device testing** — every human-speech, phone-mic, Bluetooth, fallback, interruption, revocation, airplane-mode and repeated-session item in the [Module 02 manual acceptance](TEST_PLAN.md#module-02-manual-acceptance) list, and the Module 01 regression items 4–12, 16, 18 and 21–25. API 35 and 36 remain uncovered.
+
+**Recommendation** — Module 02 is acceptable as an evaluation lab, not as a command path. Before Module 03, run the consented manual checks for phone input, cancel during processing and earbud routing. In Module 03, qualify the Bluetooth input path (MIC source with a communication device vs. VOICE_COMMUNICATION), interruption and audio focus. Keep voice execution disabled until human-speech accuracy is measured.
+
+---
+
 # Module 02 checkpoint · 18 December 2026
 
 **Implemented** and **Build verified** for FRIDAY 0.2.0 (code 2). **Device verified** for in-place upgrade, launch, selected UI behaviors, synthetic inference and controlled cancellation. **Pending device testing** for actual spoken accuracy and microphone hardware. Module 03 has not started.
