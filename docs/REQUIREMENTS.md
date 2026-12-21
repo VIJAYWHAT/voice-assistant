@@ -1,4 +1,4 @@
-# FRIDAY | V1 specification and Module 01 acceptance criteria
+# FRIDAY | V1 specification and module acceptance criteria
 
 Source of truth supplied by the project owner. Sections retain the original numbering. See [progress](PROGRESS.md) for implementation status.
 
@@ -291,19 +291,27 @@ Create modules progressively as functionality is implemented.
 The project will be developed in the following sequence:
 
 1. Project Foundation and Technical Feasibility.
-2. Core UI and Permission Management.
-3. Audio and Microphone Engine.
-4. Offline Voice Intelligence.
-5. Native Phone Call Management.
+2. Core UI, Permission Management and Offline Speech Recognition Lab.
+3. Audio and Background Listening Engine.
+4. Native Call Management and Dialer Integration.
+5. Wake-word Detection, Voice Intelligence and Command Execution.
 6. Third-Party Call Management.
 7. Music and Media Management.
 8. Device Control and Application Launcher.
-9. Riding Mode and Voice Verification.
+9. Riding Mode and Optional Voice Verification.
 10. Integration, Security Audit, and Production Release.
 
-Do not implement later modules during the current session unless a minimal temporary prototype is explicitly necessary for Module 01 feasibility testing.
+## 11. Module 02 scope · 0.2.0
 
-## 12. Current implementation scope — Module 01
+The owner moved initial multilingual recognition to Module 02 and native calls to Module 04. This sequence supersedes the original roadmap. See [development plan](DEVELOPMENT_PLAN.md).
+
+- Preserve Module 01 diagnostics, review fixes, grants and centralized security. Provide Home, Voice Lab, Permissions, Diagnostics and Settings, accessible navigation, current state and immediate Stop.
+- Store only private preferences and permission prompt history. Future preferences do not activate functionality. No transcript or audio persistence.
+- Bundle verified multilingual offline speech, share microphone ownership, bound clips and run inference off the UI thread. Provide phone and headset selection, cancellation and honest routing, state and latency reporting.
+- Display original output. Evaluate English, Tamil and mixed speech separately. Typed and spoken previews must reject unknown, negated and conflicting commands and never invoke actions.
+- Verify the existing APK upgrade, ARM64 packaging, privacy, build, lint, unit and device tests. Separate fixture evidence from manual microphone results. Stop before Module 03.
+
+## 12. Historical implementation scope — Module 01
 
 Implement only Project Foundation and Technical Feasibility.
 
@@ -523,7 +531,7 @@ Do not automatically answer, reject, disconnect, or place calls.
 
 Document how the user can restore the original default dialer.
 
-If full role eligibility cannot safely be completed in this module, document the blocker and isolate the remaining work for Module 05. Do not pretend that call control has been verified.
+If full role eligibility cannot safely be completed in this module, document the blocker and isolate the remaining work for Module 04. Do not pretend that call control has been verified.
 
 ### Task I: Third-party call feasibility
 
@@ -619,5 +627,3 @@ Run the applicable Gradle build, unit test, and lint commands.
 Attempt instrumentation tests only if an appropriate emulator or physical device is available.
 
 Do not fabricate test results.
-
-

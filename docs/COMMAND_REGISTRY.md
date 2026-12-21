@@ -1,6 +1,21 @@
 # Command registry
 
-These are typed actions in domain/Policy.kt. There is no speech parser yet. The table defines future prerequisites and current reachability.
+## Module 02 preview
+
+Typed and decoded text enter domain/CommandPreview.kt. It matches complete phrases after NFC, case, punctuation and whitespace normalization and removal of one optional Hey Friday or Hi Friday prefix. Original text is unchanged. Tamil-script and Romanized aliases are independent. Unknown, negated and conflicting phrases return UNKNOWN. A small application allowlist bounds OPEN_APP extraction. No package lookup or execution occurs.
+
+| Preview family | Examples |
+|---|---|
+| ANSWER_CALL, REJECT_CALL, END_CALL | Call edu, அழைப்பை நிராகரி, cut the call |
+| PLAY_MUSIC, PAUSE_MUSIC, RESUME_MUSIC | Paattu podu, pause music, resume music |
+| NEXT_TRACK, PREVIOUS_TRACK | அடுத்த பாடல், previous track |
+| VOLUME_UP, VOLUME_DOWN | Volume increase pannu, volume kammi pannu |
+| OPEN_APP, LOCK_DEVICE | WhatsApp open pannu, lock my phone |
+| UNKNOWN | Do not answer the call, play music and lock phone |
+
+## Execution policy
+
+The preview enum is independent of domain/Policy.kt. Only manual Diagnostics controls can reach real media transport. The following table describes existing actions and future prerequisites.
 
 | Actions | Required evidence in addition to permission and capability | Module 01 |
 |---|---|---|

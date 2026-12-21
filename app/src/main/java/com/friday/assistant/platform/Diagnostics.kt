@@ -54,7 +54,10 @@ data class Snapshot(
     val headset: String,
     val system: List<Pair<String, String>>,
     val sessionStatus: String,
-    val sessions: List<Session>
+    val sessions: List<Session>,
+    val channelBlocked: Boolean,
+    val hasMic: Boolean,
+    val hasBluetooth: Boolean
 )
 
 interface Diagnostics {
@@ -112,7 +115,11 @@ class AndroidDiagnostics(private val context: Context) : Diagnostics {
         )
         Snapshot(granted(RECORD_AUDIO), granted(BLUETOOTH_CONNECT), notificationsReady(),
             listener, inputs, runCatching { headset() }.getOrDefault("Failed"), system, sessionStatus,
-            sessions.orEmpty())
+            sessions.orEmpty(),
+            getSystemService(NotificationManager::class.java)?.getNotificationChannel(MIC_CHANNEL)
+                ?.importance == NotificationManager.IMPORTANCE_NONE,
+            packageManager.hasSystemFeature(PackageManager.FEATURE_MICROPHONE),
+            getSystemService(BluetoothManager::class.java)?.adapter != null)
     }
 
     override fun dispatch(session: Session, action: Action) = media.send(session, action)

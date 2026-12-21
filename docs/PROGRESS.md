@@ -1,3 +1,26 @@
+# Module 02 checkpoint · 18 December 2026
+
+**Implemented** and **Build verified** for FRIDAY 0.2.0 (code 2). **Device verified** for in-place upgrade, launch, selected UI behaviors, synthetic inference and controlled cancellation. **Pending device testing** for actual spoken accuracy and microphone hardware. Module 03 has not started.
+
+## Baseline
+
+Started from clean main at 7aeba2e, including the Module 01 review fixes. Re-read project instructions, architecture, policy, Kotlin, Gradle, tests and the review. Rebuilt 0.1.0 offline and explicitly reran the JVM task. Baseline 14/14, lint clean, no INTERNET in merged applications or APK. Baseline APK 33,348,157 bytes. The older 33,233,705-byte entry below predates the review. The reviewed version is the comparison baseline. No dependency downgrades or upgrades. The existing FGS start, main-thread updates, cancellation and blocked-channel protections are retained. Added a resumed-activity check before service startup. Loss of while-in-use eligibility immediately after checking remains a residual OS risk.
+
+## Changes and evidence
+
+- **Implemented** — five Compose destinations, private settings, centralized permission controls, visible Stop, mutually exclusive mic access, local segment recognition, typed and recognized previews, on-demand model check, ARM64 JNI and build helper. Voice Lab is foreground-only. No voice execution. The original 14 policy tests and three diagnostic UI tests are retained, with navigation adjusted for the new screens.
+- **Build verified** — ran `.\gradlew.bat assembleDebug assembleDebugAndroidTest testDebugUnitTest :app:processReleaseMainManifest lintDebug --offline --continue`. Final suite build successful. [31 JVM tests](../app/build/reports/tests/testDebugUnitTest/index.html) passed (17 lab and 14 policy). [Lint](../app/build/reports/lint-results-debug.html) reported zero errors and one ChromeOS x86-64 ABI warning. ARM64 is intentional. NDK 28.2.13676358 and CMake 3.22.1 compile whisper.cpp 1.9.6. Gradle, Kotlin, AGP, Android SDK and JDK remain as below.
+- **Privacy** — reviewed debug, test and release merged manifests plus aapt2 packaged permissions. No INTERNET. No added sensitive permissions, analytics or tracking. Backup and extraction restrictions retained. APK contains the verified model, ARM64 library and MIT notices. Only the test APK has synthetic PCM. No ADB permission changes, role changes, calls or real mic activation. Settings are persisted separately from transcripts.
+- **Device verified** — Motorola edge 60 pro, API 37, arm64-v8a. Installed over com.friday.assistant with adb -d install -r. Existing grants for microphone, notifications and Bluetooth retained. AndroidJUnitRunner returned OK (11 tests) in 44.962 s. Includes activity recreation with a restored preference, manual text preview, controlled UI results, a test input through the real engine, clip zeroing and cancellation. Only the test package was removed. Final cold launch 1,464 ms, one observation.
+- **Recognition risk** — [synthetic inference evidence](VOICE_LAB_TEST_RESULTS.md). Only 1/9 distinct prompts produced the intended preview. This is an evaluation build. Do not use for call or device decisions.
+- **Artifact** — [debug APK](../app/build/outputs/apk/debug/app-debug.apk) 67,602,985 bytes. v2 signature verified and zipalign 16 KiB check passed. SHA-256 593D83E9032E670A11EDFE6AF2C89548DCFE8758C386442D2F99C13F58F1D507.
+
+## Remaining and next
+
+Run the [stationary manual checks](TEST_PLAN.md) with consent for English, Tamil and Tanglish, phone input, Bluetooth and fallback, channel blocking, screen-off service, revocation, offline mode and Spotify. API 35 and 36 have no device coverage. Native call control remains **Unsupported** until the qualified dialer in Module 04. Proceed to Module 03 for audio lifecycle work when requested. Keep voice execution disabled until independent tests support it.
+
+---
+
 # Module 01 checkpoint · 18 December 2026
 
 **Implemented** for the foundation scope. **Build verified** for the debug APK. **Device verified** for installation, launch and three dashboard tests. This is a development build. No later module has been started.
@@ -49,7 +72,7 @@ A security and architecture review of the committed Module 01 code (commit 74641
 | The capture job's finally block called stopSelf even after cancellation by onDestroy | Low | Fixed. Only called when not cancelled. |
 | Allow notifications re-requested an already-granted permission when only the app or channel was blocked, so it did nothing | Medium: denial handling | Fixed. It now opens the app's notification settings. |
 | The UI said "Tests continue with the screen off" with no device evidence | Accuracy | Fixed. The UI now says this is unverified. |
-| Native call control read "Not tested" although it is blocked by design | Accuracy | Fixed. It now reads Unsupported, with a Module 05 note. |
+| Native call control read "Not tested" although it is blocked by design | Accuracy | Fixed. It now reads Unsupported, with a dialer note (now Module 04). |
 | A startForeground SecurityException (for example, the while-in-use state lost between tap and start) can still end in Android's startForeground crash | Residual | Platform behavior. The window is narrowed by the prechecks. Record it if it is ever observed. |
 | Media dispatch and session reads make binder calls on the main thread | Low | Not changed. No observed ANR. Revisit in Module 07. |
 
@@ -81,9 +104,9 @@ Reviewed with no defect found: the policy gate (fails closed on unknown lock, pe
 
 Not device verified: the fixed start and stop paths when used by hand (TEST_PLAN steps 4, 5, 9, 12, 18 and 21–25), any actual capture, Bluetooth, screen-off, calls, media and offline checks.
 
-## Remaining work
+## Remaining work at the end of Module 01 (historical)
 
 - **Pending device testing** — [manual checklist](TEST_PLAN.md) for consented microphone use, Bluetooth input and fallback, music coexistence, screen-off and lock, notifications, interruptions, revocation, Spotify transport and offline operation. API 35 and 36 coverage remains open. No grant or actual capture was needed for the automated tests.
-- **Blocked** — live native call control until Module 05 has a complete and qualified dialer. No third-party call action verified. See [feasibility](FEASIBILITY_REPORT.md) and [compatibility](DEVICE_COMPATIBILITY.md).
+- **Blocked** — live native call control until Module 04 has a complete and qualified dialer. No third-party call action verified. See [feasibility](FEASIBILITY_REPORT.md) and [compatibility](DEVICE_COMPATIBILITY.md).
 - **Unsupported** — unlocking, bypassing Android security, conversation recording and generic screen automation. No substitute is planned.
-- **Next** — Module 02, Core UI and Permission Management, can proceed when requested. Prioritize denials, special-access guidance, revocation, reliable stop affordances and accessibility. Keep the stationary call and audio experiments open before committing to voice-control behavior.
+- **At that checkpoint** — Module 02 was next. See the updated project status above. Prioritize denials, special-access guidance, revocation, reliable stop affordances and accessibility. Keep the stationary call and audio experiments open before committing to voice-control behavior.

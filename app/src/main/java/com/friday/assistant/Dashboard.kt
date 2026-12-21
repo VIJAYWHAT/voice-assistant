@@ -19,82 +19,63 @@ import com.friday.assistant.domain.*
 import com.friday.assistant.platform.Session
 import com.friday.assistant.platform.Snapshot
 
-private val cyan = Color(0xFF22D3EE)
-private val muted = Color(0xFFA4B6C8)
-private val ink = Color(0xFFE2E8F0)
-private val night = Color(0xFF080F19)
-private val panel = Color(0xFF102330)
-private val border = Color(0xFF203A49)
-private val amber = Color(0xFFFFCA80)
-private val shape = RoundedCornerShape(18.dp)
+internal val cyan = Color(0xFF22D3EE)
+internal val muted = Color(0xFFA4B6C8)
+internal val ink = Color(0xFFE2E8F0)
+internal val night = Color(0xFF080F19)
+internal val panel = Color(0xFF102330)
+internal val border = Color(0xFF203A49)
+internal val amber = Color(0xFFFFCA80)
+internal val shape = RoundedCornerShape(18.dp)
 
 @Composable
-fun Dashboard(
-    data: Snapshot?, mic: MicStatus, feedback: String, refresh: () -> Unit,
-    send: (Session, Action) -> Unit, control: (Control) -> Unit
+internal fun Dashboard(
+    data: Snapshot, mic: MicStatus, lab: com.friday.assistant.speech.LabState,
+    model: com.friday.assistant.speech.Model, refresh: () -> Unit,
+    send: (Session, Action) -> Unit, control: (Control) -> Unit, access: () -> Unit
 ) {
-    var page by rememberSaveable { mutableIntStateOf(0) }
-    MaterialTheme(colorScheme = darkColorScheme(primary = cyan, onPrimary = night,
-        background = night, onBackground = ink, surface = panel, onSurface = ink)) {
-        Surface(Modifier.fillMaxSize(), color = night) {
-            Column(Modifier.safeDrawingPadding().widthIn(max = 640.dp).padding(horizontal = 20.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("FRIDAY", fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = 4.sp)
-                        Text("Diagnostics  /  v${BuildConfig.VERSION_NAME}", color = muted, fontSize = 13.sp)
-                    }
-                    if (mic.running) {
-                        Button({ control(Control.STOP) }, colors = ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFFF9B96))) { Text("Stop test") }
-                    } else {
-                        OutlinedButton(refresh) { Text("Refresh") }
-                    }
-                }
-                Row(Modifier.fillMaxWidth().clip(shape).background(panel).padding(4.dp)) {
-                    listOf("Audio", "Device", "Media").forEachIndexed { index, title ->
-                        val selected = page == index
-                        TextButton({ page = index }, Modifier.weight(1f),
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = if (selected) night else muted,
-                                containerColor = if (selected) cyan else Color.Transparent)) {
-                            Text(title, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-                if (feedback.isNotEmpty()) Text(feedback, color = amber, fontSize = 14.sp)
-                if (data == null) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth())
-                } else key(page) {
-                    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        when (page) {
-                            0 -> AudioPanel(data, mic, control)
-                            1 -> {
-                                Section("System snapshot") {
-                                    data.system.forEach { (name, value) -> Reading(name, value) }
-                                    Note("Roles and device admin require Android settings. FRIDAY does not request them in this build.")
-                                    TextButton({ control(Control.ROLES) }) { Text("Default apps") }
-                                    TextButton({ control(Control.ADMIN) }) { Text("Security settings") }
-                                }
-                                Section("Call diagnostics") {
-                                    Reading("Native call control", Capability.UNSUPPORTED.label)
-                                    Note("Blocked in this build: it requires a complete dialer (Module 05). Use your existing Phone app for all calls.")
-                                    Reading("Third-party calls", "Not tested")
-                                }
-                            }
-                            else -> MediaPanel(data, send, control)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                    }
-                }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Diagnostics", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
+        TextButton(refresh) { Text("Refresh") }
+    }
+    Choices(listOf("Audio", "Device", "Media"), listOf("Audio", "Device", "Media")[tab]) {
+        tab = listOf("Audio", "Device", "Media").indexOf(it)
+    }
+    when (tab) {
+        0 -> {
+            AudioPanel(data, mic, lab.busy, control)
+            Section("Test access") {
+                Reading("Microphone", if (data.mic) "Granted" else "Permission required")
+                Reading("Bluetooth", if (data.bluetooth) "Granted" else "Permission required")
+                Reading("Notifications", if (data.notifications) "Available" else "Check access")
+                TextButton(access) { Text("Manage permissions") }
+            }
+            Section("Speech diagnostics") {
+                ModelReadings(model, lab)
+                Reading("Recognition", lab.phase.label)
+                Note("Offline • no network permission. No saved recordings or transcripts.")
             }
         }
+        1 -> {
+            Section("System snapshot") {
+                data.system.forEach { (name, value) -> Reading(name, value) }
+                Reading("Application", "FRIDAY ${BuildConfig.VERSION_NAME}")
+                Note("Roles and admin require Android settings. FRIDAY does not request them.")
+                TextButton({ control(Control.ROLES) }) { Text("Default apps") }
+                TextButton({ control(Control.ADMIN) }) { Text("Security settings") }
+            }
+            Section("Call diagnostics") {
+                Reading("Native call control", Capability.UNSUPPORTED.label)
+                Note("Blocked until Module 04 delivers a qualified dialer. Use your existing Phone app.")
+                Reading("Third-party calls", "Not tested")
+            }
+        }
+        else -> MediaPanel(data, send, control)
     }
 }
-
 @Composable
-private fun AudioPanel(data: Snapshot, mic: MicStatus, control: (Control) -> Unit) {
+private fun AudioPanel(data: Snapshot, mic: MicStatus, labBusy: Boolean, control: (Control) -> Unit) {
     Column(Modifier.fillMaxWidth().clip(shape)
         .background(Brush.linearGradient(listOf(Color(0xFF113543), Color(0xFF0D1D30))))
         .border(1.dp, border, shape).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -119,27 +100,15 @@ private fun AudioPanel(data: Snapshot, mic: MicStatus, control: (Control) -> Uni
         if (mic.screenOffSignal) Reading("Noninteractive signal", "Observed")
         Text(mic.message, color = if (mic.result == Capability.FAILED) amber else muted, fontSize = 14.sp)
         if (!mic.running) {
-            val ready = data.mic && data.notifications
+            val ready = data.hasMic && data.mic && data.notifications && !labBusy
             Button({ control(Control.PHONE) }, Modifier.fillMaxWidth(), enabled = ready) {
                 Text("Start phone mic test")
             }
             OutlinedButton({ control(Control.HEADSET) }, Modifier.fillMaxWidth(),
-                enabled = ready && data.bluetooth) { Text("Test Bluetooth mic") }
-            Note(if (!ready) "Enable microphone and notifications below to start."
+                enabled = ready && data.bluetooth && data.hasBluetooth) { Text("Test Bluetooth mic") }
+            Note(if (labBusy) "Finish Voice Lab first." else if (!ready) "Check microphone and notification access in Permissions."
                 else "Stop here or in the notification. Screen-off and locked capture are not yet verified on a device; check the signal flags afterward.")
         }
-    }
-    Section("Test access") {
-        PermissionRow("Microphone", "Measure live levels in memory. No recording is saved.", data.mic) {
-            control(Control.MIC)
-        }
-        PermissionRow("Notifications", "Keep the Stop control visible during capture.", data.notifications) {
-            control(Control.NOTIFY)
-        }
-        PermissionRow("Bluetooth", "Check connected headset profiles for the optional earbud test.", data.bluetooth) {
-            control(Control.BT)
-        }
-        TextButton({ control(Control.APP) }) { Text("App settings") }
     }
     Section("Audio devices") {
         Reading("Headset profile", data.headset)
@@ -175,7 +144,7 @@ private fun MediaPanel(data: Snapshot, send: (Session, Action) -> Unit, control:
 }
 
 @Composable
-private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun Section(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().clip(shape).background(panel).padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, fontWeight = FontWeight.SemiBold, fontSize = 19.sp)
@@ -185,7 +154,7 @@ private fun Section(title: String, content: @Composable ColumnScope.() -> Unit) 
 }
 
 @Composable
-private fun Reading(label: String, value: String) {
+internal fun Reading(label: String, value: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(label, Modifier.weight(1f), fontSize = 14.sp, color = muted)
         Text(value, Modifier.weight(1.12f), fontSize = 14.sp, textAlign = TextAlign.End,
@@ -198,13 +167,4 @@ private fun Reading(label: String, value: String) {
 }
 
 @Composable
-private fun Note(value: String) = Text(value, fontSize = 14.sp, lineHeight = 20.sp, color = muted)
-
-@Composable
-private fun PermissionRow(title: String, why: String, granted: Boolean, request: () -> Unit) {
-    Reading(title, if (granted) "Available" else "Permission required")
-    if (!granted) {
-        Note(why)
-        OutlinedButton(request) { Text("Allow ${title.lowercase()}") }
-    }
-}
+internal fun Note(value: String) = Text(value, fontSize = 14.sp, lineHeight = 20.sp, color = muted)

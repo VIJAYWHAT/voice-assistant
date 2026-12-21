@@ -1,0 +1,17 @@
+# Voice Lab · 0.2.0
+
+Open Voice Lab, select English, Tamil or Auto under Recognition settings, choose an input and set a 5, 10, 15 or 30 second limit. Tap Start Listening, wait for Listening, speak, then Stop and Process. The limit also ends capture and processes the clip. Stop listening or Cancel discards work. Clear Text clears both the typed and speech previews. Leaving the activity during capture cancels it. In-app navigation and configuration changes keep the same ViewModel.
+
+## Pipeline
+
+1. Verify the bundled model off the main thread. Readiness means verified assets. The separate load check exercises native initialization.
+2. PhoneInput requests the shared AudioRecord adapter. A non-waiting lock serializes the diagnostic service and Voice Lab, including recorder teardown. Voice Lab is foreground-only. Notifications are needed only for the separate service. Check current microphone consent, applicable Bluetooth consent, mute, silencing, mode and route. Stop on interference. No call-audio sources.
+3. PCM16 mono at 16 kHz is scaled into one bounded float buffer, at most 480,000 samples (1.92 MB). The display meter is peak based. A short or near-silent clip is rejected before inference. This is an energy heuristic, not a voice activity or speaker detector.
+4. Release capture and any communication route before processing. On a worker, initialize one CPU-only whisper.cpp context, decode greedily with three threads, transcription mode and no previous context, then free it. Native logging is disabled. Abort signals are atomic. Loading can take time to unwind. Discard cancelled results. Wipe the owned audio buffers and retain only the current in-memory UI result. There is no recording file, history, recognition queue or cloud fallback.
+5. Display the returned segment text without normalization. Auto shows the language reported by Whisper. Forced English and Tamil are input hints, with no invented detection or confidence. Display load and inference durations separately. The local preview receives a separate normalized copy. It can never invoke an executor.
+
+**Input caveats.** Auto prefers a reported communication headset when allowed. Confirm the actual route before speaking. Bluetooth requests can fail, switch to phone if fallback is enabled, or interrupt the clip. A confirmed route is stronger evidence than a connected playback device. Disabling fallback blocks the phone path when a headset is requested and unavailable. Android may interrupt recording entirely. Repeat the test with the actual earbuds.
+
+**Language caveats.** Whisper Tiny is a compact evaluation model. Noise, accents, short commands and mixed-language speech can produce omissions, hallucinated words, transliteration or wrong languages. Tanglish is a test category, not a model language. Compare Tamil and Auto. A correct parser result alone does not demonstrate transcription accuracy. See [device results](VOICE_LAB_TEST_RESULTS.md) and [setup](MODEL_SETUP.md).
+
+The test-only fixtures are generated from non-personal prompts by [tools/speech-fixtures.py](../tools/speech-fixtures.py) using [eSpeak NG](https://github.com/espeak-ng/espeak-ng) via espeakng-loader 0.2.4, a GPL-3.0-or-later development tool. The generated inputs are dedicated to the public domain under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). They contain no user recordings. Only the test APK includes them. Python 3.12 can regenerate them with the pinned loader installed.

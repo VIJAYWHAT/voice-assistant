@@ -9,6 +9,7 @@ import android.content.pm.ServiceInfo
 import com.friday.assistant.MainActivity
 import com.friday.assistant.R
 import com.friday.assistant.domain.Capability
+import com.friday.assistant.domain.Source
 import com.friday.assistant.platform.MIC_CHANNEL
 import com.friday.assistant.platform.granted
 import com.friday.assistant.platform.notificationsReady
@@ -24,16 +25,22 @@ class MicService : Service() {
 
         fun start(context: Context, bluetooth: Boolean) {
             if (status.value.running) return
-            // Recheck live access: the dashboard snapshot may be stale, and a service started
-            // with startForegroundService must reach startForeground or Android crashes the app.
+            if (microphone.busy) {
+                fail("Microphone busy. Stop Voice Lab first.")
+                return
+            }
+            // Recheck immediately before the start. A dashboard snapshot may be stale.
             if (!context.granted(RECORD_AUDIO) || !context.notificationsReady() ||
                 (bluetooth && !context.granted(BLUETOOTH_CONNECT))) {
                 fail("Access missing • refresh and allow microphone and notifications")
                 return
             }
             try {
-                context.startForegroundService(Intent(context, MicService::class.java)
-                    .putExtra(BLUETOOTH, bluetooth))
+                // Narrow the while-in-use race. Android still makes the final check.
+                check(context is MainActivity && context.lifecycle.currentState ==
+                    androidx.lifecycle.Lifecycle.State.RESUMED)
+                checkNotNull(context.startForegroundService(Intent(context, MicService::class.java)
+                    .putExtra(BLUETOOTH, bluetooth)))
             } catch (_: RuntimeException) {
                 fail("Start restricted • open FRIDAY and check permissions")
             }
@@ -93,7 +100,9 @@ class MicService : Service() {
                 withContext(Dispatchers.IO) {
                     // Publish on the main thread so a late sample cannot overwrite the
                     // stopped state written by onDestroy. Cancelled launches never run.
-                    capture(wireless) { update -> scope.launch { status.value = update } }
+                    capture(if (wireless) Source.BLUETOOTH else Source.PHONE) { update ->
+                        withContext(Dispatchers.Main.immediate) { status.value = update }
+                    }
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled

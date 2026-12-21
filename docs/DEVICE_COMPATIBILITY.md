@@ -14,6 +14,8 @@ The app inventory below is limited to the named packages queried on that device.
 | Teams / com.microsoft.teams present | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Verify account policy and provider support | Pending device testing |
 | Other apps | Unknown | Unknown | Unknown | Unknown | Unknown | Unknown | Explicit per-provider review | Pending device testing |
 
+**Module 02** upgraded the existing app over USB. ARM64 whisper.cpp processed synthetic fixtures on this device. [Recognition results](VOICE_LAB_TEST_RESULTS.md) cover model inference only. The native dialer checkpoint is now Module 04. No microphone, call or Spotify control was triggered by the automated suite.
+
 No generic third-party call API is assumed. Validate incoming versus ongoing notification categories, documented PendingIntent actions, cancellation and authentication independently with consent in Module 06. Require Telecom visibility or an approved provider contract. Listener access alone is insufficient. The present media listener ignores notification content. Never classify buttons by display text or screen coordinates.
 
 Spotify (com.spotify.music) is present. Session publication, state, advertised transport actions, lock behavior and playback from an inactive app are **Pending device testing**. See the [feasibility sources](FEASIBILITY_REPORT.md) and [manual protocol](TEST_PLAN.md).
